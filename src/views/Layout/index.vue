@@ -11,8 +11,8 @@ const categoryStore = useCategoryStore()
 const cartStore = useCartStore()
 onMounted(() => {
   categoryStore.getCategory()
-  // 已登录时合并本地购物车并拉取服务端最新列表
-  cartStore.mergeLocalCart()
+  // 已登录时仅刷新服务端购物车列表（本地购物车的合并只在登录时执行，避免重复累加）
+  cartStore.updateNewList()
 })
 </script>
 

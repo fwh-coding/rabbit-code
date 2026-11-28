@@ -5,21 +5,28 @@ import { computed, ref, watch } from 'vue'
 import { useUserStore } from '@/stores/user'
 import { insertCartAPI, delCartAPI, findNewCartListAPI } from '@/apis/cart'
 
-const CART_KEY = 'xtx-cart'
+const CART_KEY = 'xtx-cart-v2'
 
 export const useCartStore = defineStore('cart', () => {
   const userStore = useUserStore()
   // 是否登录（有token即视为登录）
   const isLogin = computed(() => !!userStore.userInfo.token)
 
+  // 废弃旧版本购物车缓存：旧数据存在重复合并导致数量翻倍的问题，直接作废避免再次合并
+  localStorage.removeItem('xtx-cart')
+
   // 1. 定义state - cartList（初始化时从 localStorage 读取，刷新页面不丢失）
   const cartList = ref(JSON.parse(localStorage.getItem(CART_KEY) || '[]'))
 
   // 购物车数据一旦变化（加购/删除/改数量/勾选）就持久化
+  // 注意：仅未登录（游客态）时持久化，登录后以服务端为准，
+  // 否则登录合并后服务端列表又被写回本地，下次合并会重复累加导致数量翻倍
   watch(
     cartList,
     () => {
-      localStorage.setItem(CART_KEY, JSON.stringify(cartList.value))
+      if (!isLogin.value) {
+        localStorage.setItem(CART_KEY, JSON.stringify(cartList.value))
+      }
     },
     { deep: true },
   )
@@ -57,7 +64,7 @@ export const useCartStore = defineStore('cart', () => {
     if (isLogin.value) {
       // 登录之后的加入购物车逻辑
       await insertCartAPI({ skuId, count })
-      updateNewList()
+      await updateNewList()
     } else {
       // 未登录：已添加过 - count 累加；没有添加过 - 直接push
       const item = cartList.value.find((item) => goods.skuId === item.skuId)

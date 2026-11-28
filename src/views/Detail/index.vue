@@ -48,6 +48,13 @@ const addCart = async () => {
             attrsText: skuObj.value.specsText,
             selected: true,
         })
+        // 服务端标记为失效的商品不允许留在购物车：提示并自动移除，避免出现无法结算的失效商品
+        const added = cartStore.cartList.find((item) => item.skuId === skuObj.value.skuId)
+        if (added && added.isEffective === false) {
+            await cartStore.delCart(skuObj.value.skuId)
+            ElMessage({ type: 'warning', message: '该商品已失效，无法加入购物车' })
+            return
+        }
         ElMessage({ type: 'success', message: '加入购物车成功' })
     } catch (e) {
         // 错误提示已由 http 响应拦截器统一处理

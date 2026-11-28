@@ -13,6 +13,8 @@ const cartStore = useCartStore()
                 <div class="item" v-for="i in cartStore.cartList" :key="i.skuId">
                     <RouterLink :to="`/detail/${i.id}`">
                         <img :src="i.picture" alt="" />
+                        <!-- 失效标签：与购物车列表页保持一致，失效商品不计入金额 -->
+                        <div class="invalid" v-if="!i.isEffective">失效</div>
                         <div class="center">
                             <p class="name ellipsis-2">
                                 {{ i.name }}
@@ -29,7 +31,7 @@ const cartStore = useCartStore()
             </div>
             <div class="foot">
                 <div class="total">
-                    <p>共 {{ cartStore.allCount }} 件商品</p>
+                    <p>共 {{ cartStore.selectedCount }} 件商品</p>
                     <p>&yen; {{ cartStore.selectedPrice.toFixed(2) }} </p>
                 </div>
                 <el-button size="large" type="primary" @click="$router.push('/cartlist')">去购物车结算</el-button>
@@ -177,10 +179,24 @@ const cartStore = useCartStore()
             a {
                 display: flex;
                 align-items: center;
+                position: relative;
 
                 img {
                     height: 80px;
                     width: 80px;
+                }
+
+                .invalid {
+                    position: absolute;
+                    left: 0;
+                    top: 0;
+                    width: 80px;
+                    height: 80px;
+                    line-height: 80px;
+                    text-align: center;
+                    color: #fff;
+                    font-size: 14px;
+                    background: rgba(0, 0, 0, 0.5);
                 }
 
                 .center {
