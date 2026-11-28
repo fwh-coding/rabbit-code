@@ -1,12 +1,11 @@
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ElMessage } from "element-plus";
 import "element-plus/theme-chalk/el-message.css";
-
-//表单校验(账户名+密码)
-import { loginAPI } from '@/apis/user.js'
-// 获取路由实例，用于登录成功后的跳转
-const router = useRouter()
+import { useRouter } from "vue-router";
+import { useUserStore } from "@/stores/user.js";
+const router = useRouter();
+const userStore = useUserStore();
 //1. 准备表单对象
 const form = ref({
     account: 'heima290',
@@ -42,8 +41,7 @@ const doLogin = () => {
     //调用实例方法
     formRef.value.validate(async (valid) => {
         if (valid) {
-            const res = await loginAPI({ account, password })
-            console.log(res)
+            await userStore.getUserInfo({ account, password })
             // 1. 提示用户
             ElMessage({ type: "success", message: "登录成功" });
             // 2. 跳转首页
