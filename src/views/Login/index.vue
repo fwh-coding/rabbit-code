@@ -2,14 +2,15 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import "element-plus/theme-chalk/el-message.css";
+
 //表单校验(账户名+密码)
 import { loginAPI } from '@/apis/user.js'
 // 获取路由实例，用于登录成功后的跳转
 const router = useRouter()
 //1. 准备表单对象
 const form = ref({
-    account: '',
-    password: '',
+    account: 'heima290',
+    password: 'hm#qd@23!',
     agree: true
 
 
