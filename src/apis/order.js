@@ -20,3 +20,24 @@ export const createOrderAPI = (data) => {
     data,
   })
 }
+
+/**
+ * 添加收货地址
+ */
+export const addAddressAPI = (data) => {
+  return request({
+    url: '/member/address',
+    method: 'POST',
+    data,
+  })
+}
+
+/**
+ * 删除收货地址
+ */
+export const delAddressAPI = (id) => {
+  return request({
+    url: `/member/address/${id}`,
+    method: 'DELETE',
+  })
+}

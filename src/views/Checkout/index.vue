@@ -1,7 +1,10 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { getCheckoutInfoAPI, createOrderAPI } from '@/apis/order'
+import axios from 'axios'
+import { ElMessage } from 'element-plus'
+import 'element-plus/theme-chalk/el-message.css'
+import { getCheckoutInfoAPI, createOrderAPI, addAddressAPI, delAddressAPI } from '@/apis/order'
 
 const router = useRouter()
 const checkInfo = ref({})  // 订单对象
@@ -12,6 +15,71 @@ const addFlag = ref(false)  // 控制添加地址弹框
 const activeAddress = ref({})
 const switchAddress = (item) => {
   activeAddress.value = item
+}
+// 确定切换：应用选中的地址并关闭弹框
+const confirmSwitch = () => {
+  if (activeAddress.value.id) {
+    curAddress.value = activeAddress.value
+  }
+  showDialog.value = false
+}
+
+// 添加地址
+const formRef = ref(null)
+const addressForm = ref({
+  receiver: '',
+  contact: '',
+  provinceCode: '',
+  cityCode: '',
+  countyCode: '',
+  address: '',
+  isDefault: 0,
+})
+const rules = {
+  receiver: [{ required: true, message: '收货人不能为空', trigger: 'blur' }],
+  contact: [
+    { required: true, message: '联系方式不能为空', trigger: 'blur' },
+    { pattern: /^1[3-9]\d{9}$/, message: '手机号格式不正确', trigger: 'blur' },
+  ],
+  provinceCode: [{ required: true, message: '所在地区不能为空', trigger: 'change' }],
+  address: [{ required: true, message: '详细地址不能为空', trigger: 'blur' }],
+}
+// 省市县数据
+const regionData = ref([])
+const loadRegionData = async () => {
+  const res = await axios.get('https://yjy-oss-files.oss-cn-zhangjiakou.aliyuncs.com/tuxian/area.json')
+  regionData.value = res.data
+}
+// 地区选择变化：记录省市县code
+const changeCity = (value) => {
+  addressForm.value.provinceCode = value[0]
+  addressForm.value.cityCode = value[1]
+  addressForm.value.countyCode = value[2]
+}
+// 提交新增地址
+const submitAddress = async () => {
+  await formRef.value.validate()
+  await addAddressAPI({
+    receiver: addressForm.value.receiver,
+    contact: addressForm.value.contact,
+    provinceCode: addressForm.value.provinceCode,
+    cityCode: addressForm.value.cityCode,
+    countyCode: addressForm.value.countyCode,
+    address: addressForm.value.address,
+    isDefault: addressForm.value.isDefault ? 0 : 1,
+  })
+  ElMessage({ type: 'success', message: '添加地址成功' })
+  addFlag.value = false
+  // 重新获取结算信息
+  getCheckoutInfo()
+}
+
+// 删除地址
+const delAddress = async (id) => {
+  await delAddressAPI(id)
+  ElMessage({ type: 'success', message: '删除地址成功' })
+  // 重新获取结算信息
+  getCheckoutInfo()
 }
 
 // 获取结算信息
@@ -47,7 +115,10 @@ const createOrder = async () => {
   })
 }
 
-onMounted(() => getCheckoutInfo())
+onMounted(() => {
+  getCheckoutInfo()
+  loadRegionData()
+})
 </script>
 
 <template>
@@ -157,16 +228,55 @@ onMounted(() => getCheckoutInfo())
           <li><span>联系方式：</span>{{ item.contact }}</li>
           <li><span>收货地址：</span>{{ item.fullLocation + item.address }}</li>
         </ul>
+        <el-popconfirm title="确认删除该地址吗?" confirm-button-text="确认" cancel-button-text="取消"
+          @confirm="delAddress(item.id)">
+          <template #reference>
+            <a href="javascript:;" class="del" @click.stop>删除</a>
+          </template>
+        </el-popconfirm>
       </div>
     </div>
     <template #footer>
       <span class="dialog-footer">
-        <el-button>取消</el-button>
-        <el-button type="primary">确定</el-button>
+        <el-button @click="showDialog = false">取消</el-button>
+        <el-button type="primary" @click="confirmSwitch">确定</el-button>
       </span>
     </template>
   </el-dialog>
   <!-- 添加地址 -->
+  <el-dialog v-model="addFlag" title="添加收货地址" width="30%" center>
+    <div class="addressWrapper">
+      <el-form ref="formRef" :model="addressForm" :rules="rules" label-width="60px">
+        <el-form-item prop="receiver" label="收货人">
+          <el-input v-model="addressForm.receiver" placeholder="请输入收货人姓名" />
+        </el-form-item>
+        <el-form-item prop="contact" label="联系方式">
+          <el-input v-model="addressForm.contact" placeholder="请输入手机号" />
+        </el-form-item>
+        <el-form-item prop="provinceCode" label="所在地区">
+          <el-cascader
+            :options="regionData"
+            :props="{ value: 'code', label: 'name', children: 'areaList' }"
+            placeholder="请选择省 / 市 / 区"
+            style="width: 100%"
+            @change="changeCity"
+          />
+        </el-form-item>
+        <el-form-item prop="address" label="详细地址">
+          <el-input v-model="addressForm.address" placeholder="请输入详细地址" />
+        </el-form-item>
+        <el-form-item prop="isDefault" label-width="22px">
+          <el-checkbox v-model="addressForm.isDefault">设为默认地址</el-checkbox>
+        </el-form-item>
+      </el-form>
+    </div>
+    <template #footer>
+      <span class="dialog-footer">
+        <el-button @click="addFlag = false">取消</el-button>
+        <el-button type="primary" @click="submitAddress">提交</el-button>
+      </span>
+    </template>
+  </el-dialog>
 </template>
 
 <style scoped lang="scss">
@@ -375,9 +485,20 @@ onMounted(() => getCheckoutInfo())
     }
 
     >ul {
+      flex: 1;
       padding: 10px;
       font-size: 14px;
       line-height: 30px;
+    }
+
+    .del {
+      color: #999;
+      padding-right: 15px;
+      font-size: 14px;
+
+      &:hover {
+        color: $priceColor;
+      }
     }
   }
 }
