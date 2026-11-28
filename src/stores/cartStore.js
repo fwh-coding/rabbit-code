@@ -28,7 +28,10 @@ export const useCartStore = defineStore('cart', () => {
   const updateNewList = async () => {
     if (!isLogin.value) return
     const res = await findNewCartListAPI()
-    cartList.value = res.result
+    // 失效商品不可勾选，强制取消选中
+    cartList.value = res.result.map((item) =>
+      item.isEffective === false ? { ...item, selected: false } : item,
+    )
   }
 
   // 合并购物车：登录后将本地购物车商品逐条合并到服务端，再拉取最新列表
@@ -88,16 +91,21 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
-  // 5. 全选：把每一项的selected都设置为当前全选框的状态
+  // 5. 全选：把每一项的selected都设置为当前全选框的状态（失效商品不参与）
   const allCheck = (selected) => {
-    cartList.value.forEach((item) => (item.selected = selected))
+    cartList.value.forEach((item) => {
+      if (item.isEffective !== false) {
+        item.selected = selected
+      }
+    })
   }
 
   // 6. 计算属性
-  // 是否全选（只有所有项都选中才为true）
-  const isAll = computed(
-    () => cartList.value.length > 0 && cartList.value.every((item) => item.selected),
-  )
+  // 是否全选（有效商品全部选中才为true）
+  const isAll = computed(() => {
+    const effectiveList = cartList.value.filter((item) => item.isEffective !== false)
+    return effectiveList.length > 0 && effectiveList.every((item) => item.selected)
+  })
   // 商品总件数
   const allCount = computed(() => cartList.value.reduce((sum, item) => sum + item.count, 0))
   // 已选择数量

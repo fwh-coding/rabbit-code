@@ -1,6 +1,16 @@
 <script setup>
 import { useCartStore } from '@/stores/cartStore'
+import { ElMessage } from 'element-plus'
+import 'element-plus/theme-chalk/el-message.css'
+
 const cartStore = useCartStore()
+// 点击失效商品：拦截跳转并提示
+const checkInvalid = (item, e) => {
+  if (!item.isEffective) {
+    e.preventDefault()
+    ElMessage({ type: 'warning', message: '该商品已失效，请重新选择有效商品' })
+  }
+}
 </script>
 
 <template>
@@ -24,13 +34,17 @@ const cartStore = useCartStore()
                     <tbody>
                         <tr v-for="i in cartStore.cartList" :key="i.skuId">
                             <td>
-                                <!-- 单选框 -->
-                                <el-checkbox :model-value="i.selected"
+                                <!-- 单选框（失效商品不可勾选） -->
+                                <el-checkbox :model-value="i.selected" :disabled="!i.isEffective"
                                     @change="(selected) => cartStore.singleCheck(i.skuId, selected)" />
                             </td>
                             <td>
                                 <div class="goods">
-                                    <RouterLink :to="`/detail/${i.id}`"><img :src="i.picture" alt="" /></RouterLink>
+                                    <RouterLink :to="`/detail/${i.id}`" @click="checkInvalid(i, $event)">
+                                        <img :src="i.picture" alt="" />
+                                        <!-- 失效标签 -->
+                                        <div class="invalid" v-if="!i.isEffective">失效</div>
+                                    </RouterLink>
                                     <div>
                                         <p class="name ellipsis">
                                             {{ i.name }}
@@ -158,6 +172,23 @@ const cartStore = useCartStore()
     .goods {
         display: flex;
         align-items: center;
+
+        >a {
+            position: relative;
+        }
+
+        .invalid {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100px;
+            height: 100px;
+            line-height: 100px;
+            text-align: center;
+            color: #fff;
+            font-size: 14px;
+            background: rgba(0, 0, 0, 0.5);
+        }
 
         img {
             width: 100px;
