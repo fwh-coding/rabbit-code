@@ -20,6 +20,11 @@ const skuObj = ref({})
 // XtxSku 在规格未选全时会传空对象，这里兜底，保证 sku 不会是 undefined
 const skuChange = (sku = {}) => {
     skuObj.value = sku
+    // 选全规格后，把页面价格同步成当前sku的价格
+    if (sku.skuId) {
+        goods.value.price = sku.price
+        goods.value.oldPrice = sku.oldPrice
+    }
 }
 
 // 购买数量
@@ -103,8 +108,8 @@ const addCart = () => {
                             <p class="g-name"> {{ goods.name }} </p>
                             <p class="g-desc">{{ goods.desc }} </p>
                             <p class="g-price">
+                                <span>{{ goods.price }}</span>
                                 <span>{{ goods.oldPrice }}</span>
-                                <span> {{ goods.price }}</span>
                             </p>
                             <div class="g-service">
                                 <dl>
