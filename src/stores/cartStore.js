@@ -1,7 +1,7 @@
 // 封装购物车模块
 
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 const CART_KEY = 'xtx-cart'
 
@@ -27,8 +27,25 @@ export const useCartStore = defineStore('cart', () => {
     localStorage.setItem(CART_KEY, JSON.stringify(cartList.value))
   }
 
+  // 3. 删除购物车中的商品
+  const delCart = (skuId) => {
+    const index = cartList.value.findIndex((item) => item.skuId === skuId)
+    if (index > -1) {
+      cartList.value.splice(index, 1)
+    }
+    // 持久化
+    localStorage.setItem(CART_KEY, JSON.stringify(cartList.value))
+  }
+
+  // 4. 计算属性 - 总件数 / 总价
+  const allCount = computed(() => cartList.value.reduce((sum, item) => sum + item.count, 0))
+  const allPrice = computed(() => cartList.value.reduce((sum, item) => sum + item.count * item.price, 0))
+
   return {
     cartList,
     addCart,
+    delCart,
+    allCount,
+    allPrice,
   }
 })
