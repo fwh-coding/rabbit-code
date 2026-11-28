@@ -12,6 +12,9 @@ import CartList from '@/views/CartList/index.vue'
 import Checkout from '@/views/Checkout/index.vue'
 import Pay from '@/views/Pay/index.vue'
 import PayBack from '@/views/PayBack/index.vue'
+import Member from '@/views/Member/index.vue'
+import MemberInfo from '@/views/Member/components/UserInfo.vue'
+import MemberOrder from '@/views/Member/components/UserOrder.vue'
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -57,6 +60,24 @@ const router = createRouter({
     {
       path: '/login',
       component: Login,
+    },
+    {
+      path: '/member',
+      component: Member,
+      children: [
+        {
+          path: '',
+          component: MemberInfo,
+        },
+        {
+          path: 'user',
+          component: MemberInfo,
+        },
+        {
+          path: 'order',
+          component: MemberOrder,
+        },
+      ],
     },
   ],
   //路由行为的配置项-路由滚动行为配置
