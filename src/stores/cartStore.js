@@ -31,6 +31,23 @@ export const useCartStore = defineStore('cart', () => {
     cartList.value = res.result
   }
 
+  // 合并购物车：登录后将本地购物车商品逐条合并到服务端，再拉取最新列表
+  const mergeLocalCart = async () => {
+    if (!isLogin.value) return
+    // 读取本地购物车数据
+    const localCart = JSON.parse(localStorage.getItem(CART_KEY) || '[]')
+    // 本地有数据：逐条调用接口合并到服务端
+    if (localCart.length) {
+      await Promise.all(
+        localCart.map((item) => insertCartAPI({ skuId: item.skuId, count: item.count })),
+      )
+      // 合并完成后清空本地购物车
+      localStorage.removeItem(CART_KEY)
+    }
+    // 重新拉取服务端最新购物车列表
+    await updateNewList()
+  }
+
   // 2. 定义action - addCart（登录走接口，未登录走本地）
   const addCart = async (goods) => {
     const { skuId, count } = goods
@@ -96,6 +113,7 @@ export const useCartStore = defineStore('cart', () => {
     cartList,
     isLogin,
     updateNewList,
+    mergeLocalCart,
     addCart,
     delCart,
     singleCheck,

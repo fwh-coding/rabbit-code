@@ -4,8 +4,10 @@ import { ElMessage } from "element-plus";
 import "element-plus/theme-chalk/el-message.css";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user.js";
+import { useCartStore } from "@/stores/cartStore.js";
 const router = useRouter();
 const userStore = useUserStore();
+const cartStore = useCartStore();
 //1. 准备表单对象
 const form = ref({
     account: 'heima290',
@@ -42,6 +44,8 @@ const doLogin = () => {
     formRef.value.validate(async (valid) => {
         if (valid) {
             await userStore.getUserInfo({ account, password })
+            // 登录成功后合并本地购物车到服务器
+            await cartStore.mergeLocalCart()
             // 1. 提示用户
             ElMessage({ type: "success", message: "登录成功" });
             // 2. 跳转首页
