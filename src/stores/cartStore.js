@@ -2,10 +2,16 @@
 
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
+import { useUserStore } from '@/stores/user'
+import { insertCartAPI, delCartAPI, findNewCartListAPI } from '@/apis/cart'
 
 const CART_KEY = 'xtx-cart'
 
 export const useCartStore = defineStore('cart', () => {
+  const userStore = useUserStore()
+  // 是否登录（有token即视为登录）
+  const isLogin = computed(() => !!userStore.userInfo.token)
+
   // 1. 定义state - cartList（初始化时从 localStorage 读取，刷新页面不丢失）
   const cartList = ref(JSON.parse(localStorage.getItem(CART_KEY) || '[]'))
 
@@ -18,54 +24,85 @@ export const useCartStore = defineStore('cart', () => {
     { deep: true },
   )
 
-  // 2. 定义action - addCart
-  const addCart = (goods) => {
-    // 添加购物车操作
-    // 已添加过 - count 累加
-    // 没有添加过 - 直接push
-    // 思路：通过匹配传递过来的商品对象中的skuId能不能在cartList中找到，找到了就是添加过
-    const item = cartList.value.find((item) => goods.skuId === item.skuId)
-    if (item) {
-      // 找到了
-      item.count += goods.count
+  // 登录后：拉取最新的服务端购物车列表
+  const updateNewList = async () => {
+    if (!isLogin.value) return
+    const res = await findNewCartListAPI()
+    cartList.value = res.result
+  }
+
+  // 2. 定义action - addCart（登录走接口，未登录走本地）
+  const addCart = async (goods) => {
+    const { skuId, count } = goods
+    if (isLogin.value) {
+      // 登录之后的加入购物车逻辑
+      await insertCartAPI({ skuId, count })
+      updateNewList()
     } else {
-      // 没找到
-      cartList.value.push(goods)
+      // 未登录：已添加过 - count 累加；没有添加过 - 直接push
+      const item = cartList.value.find((item) => goods.skuId === item.skuId)
+      if (item) {
+        item.count += goods.count
+      } else {
+        cartList.value.push(goods)
+      }
     }
   }
 
-  // 3. 删除购物车中的商品
-  const delCart = (skuId) => {
-    const index = cartList.value.findIndex((item) => item.skuId === skuId)
-    if (index > -1) {
-      cartList.value.splice(index, 1)
+  // 3. 删除购物车中的商品（登录走接口，未登录走本地）
+  const delCart = async (skuId) => {
+    if (isLogin.value) {
+      // 调用接口实现服务端购物车中的删除功能
+      await delCartAPI([skuId])
+      updateNewList()
+    } else {
+      const index = cartList.value.findIndex((item) => item.skuId === skuId)
+      if (index > -1) {
+        cartList.value.splice(index, 1)
+      }
     }
   }
 
-  // 4. 计算属性
-  // 全选状态：可读可写，配合头部的全选 checkbox 使用
-  const checkAll = computed({
-    get: () => cartList.value.length > 0 && cartList.value.every((item) => item.selected),
-    set: (value) => cartList.value.forEach((item) => (item.selected = value)),
-  })
+  // 4. 单选：通过skuId找到要修改的那一项，修改其selected
+  const singleCheck = (skuId, selected) => {
+    const item = cartList.value.find((item) => item.skuId === skuId)
+    if (item) {
+      item.selected = selected
+    }
+  }
+
+  // 5. 全选：把每一项的selected都设置为当前全选框的状态
+  const allCheck = (selected) => {
+    cartList.value.forEach((item) => (item.selected = selected))
+  }
+
+  // 6. 计算属性
+  // 是否全选（只有所有项都选中才为true）
+  const isAll = computed(
+    () => cartList.value.length > 0 && cartList.value.every((item) => item.selected),
+  )
   // 商品总件数
   const allCount = computed(() => cartList.value.reduce((sum, item) => sum + item.count, 0))
-  // 已选中商品件数
+  // 已选择数量
   const selectedCount = computed(() =>
     cartList.value.filter((item) => item.selected).reduce((sum, item) => sum + item.count, 0),
   )
-  // 已选中商品合计金额
-  const allPrice = computed(() =>
+  // 已选择商品价钱合计
+  const selectedPrice = computed(() =>
     cartList.value.filter((item) => item.selected).reduce((sum, item) => sum + item.count * item.price, 0),
   )
 
   return {
     cartList,
+    isLogin,
+    updateNewList,
     addCart,
     delCart,
-    checkAll,
+    singleCheck,
+    allCheck,
+    isAll,
     allCount,
     selectedCount,
-    allPrice,
+    selectedPrice,
   }
 })

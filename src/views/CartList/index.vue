@@ -11,7 +11,7 @@ const cartStore = useCartStore()
                     <thead>
                         <tr>
                             <th width="120">
-                                <el-checkbox v-model="cartStore.checkAll" />
+                                <el-checkbox :model-value="cartStore.isAll" @change="cartStore.allCheck" />
                             </th>
                             <th width="400">商品信息</th>
                             <th width="220">单价</th>
@@ -25,7 +25,8 @@ const cartStore = useCartStore()
                         <tr v-for="i in cartStore.cartList" :key="i.skuId">
                             <td>
                                 <!-- 单选框 -->
-                                <el-checkbox v-model="i.selected" />
+                                <el-checkbox :model-value="i.selected"
+                                    @change="(selected) => cartStore.singleCheck(i.skuId, selected)" />
                             </td>
                             <td>
                                 <div class="goods">
@@ -75,7 +76,7 @@ const cartStore = useCartStore()
             <div class="action">
                 <div class="batch">
                     共 {{ cartStore.allCount }} 件商品，已选择 {{ cartStore.selectedCount }} 件，商品合计：
-                    <span class="red">¥ {{ cartStore.allPrice.toFixed(2) }} </span>
+                    <span class="red">¥ {{ cartStore.selectedPrice.toFixed(2) }} </span>
                 </div>
                 <div class="total">
                     <el-button size="large" type="primary">下单结算</el-button>

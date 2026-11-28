@@ -30,24 +30,28 @@ const skuChange = (sku = {}) => {
 // 购买数量
 const count = ref(1)
 
-// 加入购物车（本地）
+// 加入购物车（登录走接口，未登录走本地）
 const cartStore = useCartStore()
-const addCart = () => {
+const addCart = async () => {
     if (!skuObj.value.skuId) {
         ElMessage({ type: 'warning', message: '请先选择商品规格' })
         return
     }
-    cartStore.addCart({
-        id: goods.value.id,
-        name: goods.value.name,
-        picture: goods.value.mainPictures[0],
-        price: skuObj.value.price,
-        count: count.value,
-        skuId: skuObj.value.skuId,
-        attrsText: skuObj.value.specsText,
-        selected: true,
-    })
-    ElMessage({ type: 'success', message: '加入购物车成功' })
+    try {
+        await cartStore.addCart({
+            id: goods.value.id,
+            name: goods.value.name,
+            picture: goods.value.mainPictures[0],
+            price: skuObj.value.price,
+            count: count.value,
+            skuId: skuObj.value.skuId,
+            attrsText: skuObj.value.specsText,
+            selected: true,
+        })
+        ElMessage({ type: 'success', message: '加入购物车成功' })
+    } catch (e) {
+        // 错误提示已由 http 响应拦截器统一处理
+    }
 }
 </script>
 
