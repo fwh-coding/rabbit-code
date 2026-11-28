@@ -47,3 +47,17 @@ export const getGoodsAPI = () => {
     url: '/home/goods',
   })
 }
+
+/**
+ * @description: 获取猜你喜欢列表
+ * @param {Number} limit - 获取个数
+ * @return {*}
+ */
+export const getLikeListAPI = ({ limit = 4 }) => {
+  return httpInstance({
+    url: '/goods/relevant',
+    params: {
+      limit,
+    },
+  })
+}

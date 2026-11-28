@@ -1,23 +1,63 @@
 <script setup>
-// tab列表
+import { onMounted, ref } from 'vue'
+import { getUserOrder } from '@/apis/order'
+
+// tab列表（name 对应订单状态，0 为全部）
 const tabTypes = [
-  { name: 'all', label: '全部订单' },
-  { name: 'unpay', label: '待付款' },
-  { name: 'deliver', label: '待发货' },
-  { name: 'receive', label: '待收货' },
-  { name: 'comment', label: '待评价' },
-  { name: 'complete', label: '已完成' },
-  { name: 'cancel', label: '已取消' },
+  { name: 0, label: '全部订单' },
+  { name: 1, label: '待付款' },
+  { name: 2, label: '待发货' },
+  { name: 3, label: '待收货' },
+  { name: 4, label: '待评价' },
+  { name: 5, label: '已完成' },
+  { name: 6, label: '已取消' },
 ]
 // 订单列表
-const orderList = []
+const orderList = ref([])
+// 总条数
+const total = ref(0)
+// 查询参数
+const params = ref({
+  orderState: 0,
+  page: 1,
+  pageSize: 2,
+})
+// 获取订单列表
+const getOrderList = async () => {
+  const res = await getUserOrder(params.value)
+  orderList.value = res.result.items
+  total.value = res.result.counts
+}
+onMounted(() => getOrderList())
+// tab切换
+const tabChange = (type) => {
+  params.value.orderState = type
+  getOrderList()
+}
+// 页数切换
+const pageChange = (page) => {
+  params.value.page = page
+  getOrderList()
+}
+// 订单状态显示适配
+const fomartPayState = (payState) => {
+  const stateMap = {
+    1: '待付款',
+    2: '待发货',
+    3: '待收货',
+    4: '待评价',
+    5: '已完成',
+    6: '已取消',
+  }
+  return stateMap[payState]
+}
 </script>
 
 <template>
   <div class="order-container">
-    <el-tabs>
+    <el-tabs @tab-change="tabChange">
       <!-- tab切换 -->
-      <el-tab-pane v-for="item in tabTypes" :key="item.name" :label="item.label" />
+      <el-tab-pane v-for="item in tabTypes" :key="item.name" :name="item.name" :label="item.label" />
 
       <div class="main-container">
         <div class="holder-container" v-if="orderList.length === 0">
@@ -56,7 +96,7 @@ const orderList = []
                 </ul>
               </div>
               <div class="column state">
-                <p>{{ order.orderState }}</p>
+                <p>{{ fomartPayState(order.orderState) }}</p>
                 <p v-if="order.orderState === 3">
                   <a href="javascript:;" class="green">查看物流</a>
                 </p>
@@ -92,7 +132,8 @@ const orderList = []
           </div>
           <!-- 分页 -->
           <div class="pagination-container">
-            <el-pagination background layout="prev, pager, next" />
+            <el-pagination :total="total" :page-size="params.pageSize" @current-change="pageChange" background
+              layout="prev, pager, next" />
           </div>
         </div>
       </div>

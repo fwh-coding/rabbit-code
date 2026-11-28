@@ -41,3 +41,14 @@ export const delAddressAPI = (id) => {
     method: 'DELETE',
   })
 }
+
+/**
+ * 获取用户订单列表
+ */
+export const getUserOrder = (params) => {
+  return request({
+    url: '/member/order',
+    method: 'GET',
+    params,
+  })
+}
