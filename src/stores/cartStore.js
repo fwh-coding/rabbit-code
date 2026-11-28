@@ -1,13 +1,22 @@
 // 封装购物车模块
 
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const CART_KEY = 'xtx-cart'
 
 export const useCartStore = defineStore('cart', () => {
   // 1. 定义state - cartList（初始化时从 localStorage 读取，刷新页面不丢失）
   const cartList = ref(JSON.parse(localStorage.getItem(CART_KEY) || '[]'))
+
+  // 购物车数据一旦变化（加购/删除/改数量/勾选）就持久化
+  watch(
+    cartList,
+    () => {
+      localStorage.setItem(CART_KEY, JSON.stringify(cartList.value))
+    },
+    { deep: true },
+  )
 
   // 2. 定义action - addCart
   const addCart = (goods) => {
@@ -23,8 +32,6 @@ export const useCartStore = defineStore('cart', () => {
       // 没找到
       cartList.value.push(goods)
     }
-    // 持久化
-    localStorage.setItem(CART_KEY, JSON.stringify(cartList.value))
   }
 
   // 3. 删除购物车中的商品
@@ -33,19 +40,32 @@ export const useCartStore = defineStore('cart', () => {
     if (index > -1) {
       cartList.value.splice(index, 1)
     }
-    // 持久化
-    localStorage.setItem(CART_KEY, JSON.stringify(cartList.value))
   }
 
-  // 4. 计算属性 - 总件数 / 总价
+  // 4. 计算属性
+  // 全选状态：可读可写，配合头部的全选 checkbox 使用
+  const checkAll = computed({
+    get: () => cartList.value.length > 0 && cartList.value.every((item) => item.selected),
+    set: (value) => cartList.value.forEach((item) => (item.selected = value)),
+  })
+  // 商品总件数
   const allCount = computed(() => cartList.value.reduce((sum, item) => sum + item.count, 0))
-  const allPrice = computed(() => cartList.value.reduce((sum, item) => sum + item.count * item.price, 0))
+  // 已选中商品件数
+  const selectedCount = computed(() =>
+    cartList.value.filter((item) => item.selected).reduce((sum, item) => sum + item.count, 0),
+  )
+  // 已选中商品合计金额
+  const allPrice = computed(() =>
+    cartList.value.filter((item) => item.selected).reduce((sum, item) => sum + item.count * item.price, 0),
+  )
 
   return {
     cartList,
     addCart,
     delCart,
+    checkAll,
     allCount,
+    selectedCount,
     allPrice,
   }
 })
