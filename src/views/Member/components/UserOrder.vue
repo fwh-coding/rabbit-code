@@ -16,6 +16,10 @@ const tabTypes = [
 const orderList = ref([])
 // 总条数
 const total = ref(0)
+// 加载状态：订单接口响应较慢，必须在请求期间显示 loading，避免误显示"暂无订单数据"
+const loading = ref(false)
+// 请求序号：快速切换 tab/翻页时，丢弃过期响应，防止旧请求后到覆盖新数据
+let requestId = 0
 // 查询参数
 const params = ref({
   orderState: 0,
@@ -24,9 +28,18 @@ const params = ref({
 })
 // 获取订单列表
 const getOrderList = async () => {
-  const res = await getUserOrder(params.value)
-  orderList.value = res.result.items
-  total.value = res.result.counts
+  loading.value = true
+  const currentId = ++requestId
+  try {
+    const res = await getUserOrder(params.value)
+    // 只有最新一次请求的结果才允许写入
+    if (currentId === requestId) {
+      orderList.value = res.result.items
+      total.value = res.result.counts
+    }
+  } finally {
+    if (currentId === requestId) loading.value = false
+  }
 }
 onMounted(() => getOrderList())
 // tab切换
@@ -59,11 +72,11 @@ const fomartPayState = (payState) => {
       <!-- tab切换 -->
       <el-tab-pane v-for="item in tabTypes" :key="item.name" :name="item.name" :label="item.label" />
 
-      <div class="main-container">
-        <div class="holder-container" v-if="orderList.length === 0">
+      <div class="main-container" v-loading="loading">
+        <div class="holder-container" v-if="!loading && orderList.length === 0">
           <el-empty description="暂无订单数据" />
         </div>
-        <div v-else>
+        <div v-else-if="orderList.length > 0">
           <!-- 订单列表 -->
           <div class="order-item" v-for="order in orderList" :key="order.id">
             <div class="head">
