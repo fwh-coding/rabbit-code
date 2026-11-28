@@ -9,7 +9,8 @@ const route = useRoute()
 const payInfo = ref({})
 // 支付地址
 const baseURL = 'http://pcapi-xiaotuxian-front-devtest.itheima.net/'
-const backURL = 'http://127.0.0.1:5173/paycallback'
+// 回调地址：跟随当前访问的 origin，避免 localhost / 127.0.0.1 不通导致回调页空白
+const backURL = `${location.origin}/paycallback`
 const redirectUrl = encodeURIComponent(backURL)
 const payUrl = `${baseURL}pay/aliPay?orderId=${route.query.id}&redirect=${redirectUrl}`
 
