@@ -1,5 +1,5 @@
 import axios from 'axios'
-
+import { useRouter } from 'vue-router'
 // 创建axios实例
 const httpInstance = axios.create({
   baseURL: 'https://pcapi-xiaotuxian-front-devtest.itheima.net',
@@ -19,6 +19,12 @@ httpInstance.interceptors.request.use(
 httpInstance.interceptors.response.use(
   (res) => res.data,
   (e) => {
+    // 这里通过拦截器的方式，来发送提示信息，
+    // 这个response是拦截到响应码不是200了就会执行这个
+    ElMessage({
+      type: 'warning',
+      message: e.response.data.message,
+    })
     return Promise.reject(e)
   },
 )
