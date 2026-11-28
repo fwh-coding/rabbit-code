@@ -126,8 +126,10 @@ export default {
       // 否则传出空对象
       if (selectedArr.length === props.goods.specs.length) {
         // 从路径字典中得到skuId
-        const skuId = pathMap[selectedArr.join(spliter)][0]
-        const sku = props.goods.skus.find(sku => sku.id === skuId)
+        const skuId = pathMap[selectedArr.join(spliter)]?.[0]
+        const sku = props.goods.skus.find((item) => item.id === skuId)
+        // 找不到对应的sku（规格组合无库存等异常情况）就不往外传，避免父组件拿到 undefined
+        if (!sku) return
         // 传递数据给父组件
         emit('change', {
           skuId: sku.id,

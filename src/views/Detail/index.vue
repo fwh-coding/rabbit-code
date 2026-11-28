@@ -5,6 +5,8 @@ import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import ImageView from '@/components/ImageView/index.vue'
 import XtxSku from '@/components/XtxSku/index.vue'
+import { useCartStore } from '@/stores/cartStore'
+
 const goods = ref({})
 const route = useRoute()
 const getGoods = async () => {
@@ -12,9 +14,35 @@ const getGoods = async () => {
     goods.value = res.result
 }
 onMounted(() => getGoods())
-//sku规格被操作时
-const skuChange = (sku) => {
 
+// 选中的sku规格
+const skuObj = ref({})
+// XtxSku 在规格未选全时会传空对象，这里兜底，保证 sku 不会是 undefined
+const skuChange = (sku = {}) => {
+    skuObj.value = sku
+}
+
+// 购买数量
+const count = ref(1)
+
+// 加入购物车（本地）
+const cartStore = useCartStore()
+const addCart = () => {
+    if (!skuObj.value.skuId) {
+        ElMessage({ type: 'warning', message: '请先选择商品规格' })
+        return
+    }
+    cartStore.addCart({
+        id: goods.value.id,
+        name: goods.value.name,
+        picture: goods.value.mainPictures[0],
+        price: skuObj.value.price,
+        count: count.value,
+        skuId: skuObj.value.skuId,
+        attrsText: skuObj.value.specsText,
+        selected: true,
+    })
+    ElMessage({ type: 'success', message: '加入购物车成功' })
 }
 </script>
 
@@ -95,11 +123,14 @@ const skuChange = (sku) => {
                             </div>
                             <!-- sku组件 -->
                             <XtxSku :goods="goods" @change="skuChange" />
-                            <!-- 数据组件 -->
-
+                            <!-- 数量 -->
+                            <div class="number-box">
+                                <span class="label">数量</span>
+                                <el-input-number v-model="count" :min="1" />
+                            </div>
                             <!-- 按钮组件 -->
                             <div>
-                                <el-button size="large" class="btn">
+                                <el-button size="large" class="btn" @click="addCart">
                                     加入购物车
                                 </el-button>
                             </div>
